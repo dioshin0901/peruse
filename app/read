@@ -1,0 +1,98 @@
+┌────────────────────────────────────────────────────────────────────────┐
+│                      1. TYPES LAYER (/src/types)                       │
+│   • paper.ts, graph.ts, collection.ts                                  │
+│   • Guarantees every Paper has a valid ID, title, year, and authors    │
+└───────────────────┬────────────────────────────────────────────────────┘
+                    │
+                    │ Dictates Data Shapes
+                    ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│                    2. SERVICES LAYER (/src/services)                   │
+│   • pdfParser.ts        → PDF.js worker extracts page 1 text & DOI     │
+│   • crossrefClient.ts   → Fetches official year, authors & citations     │
+│   • paperRepository.ts  → Saves & loads paper objects in IndexedDB      │
+└───────────────────┬────────────────────────────────────────────────────┘
+                    │
+                    │ Raw Data Promises
+                    ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│                     3. HOOKS LAYER (/src/hooks)                        │
+│   • usePapers()         → Tracks paper state, upload loading & errors  │
+│   • useKnowledgeGraph() → Calculates node X/Y positions by year & stance│
+└───────────────────┬────────────────────────────────────────────────────┘
+                    │
+                    │ React State & Actions
+                    ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│                   4. COMPONENTS LAYER (/src/components)                │
+│   • <PaperCard />       → Renders title, authors, journal, year badge │
+│   • <KnowledgeGraph />  → Paints canvas nodes, stance lines & grid     │
+│   • <PdfViewer />       → Renders PDF reader & highlight overlay       │
+└────────────────────────────────────────────────────────────────────────┘
+
+
+
+[User selects paper.pdf]
+          │
+          ▼
+1. COMPONENT LAYER (<UploadZone />)
+   • Captures the File object from input.
+   • Passes file to usePapers().uploadPaper(file).
+          │
+          ▼
+2. HOOKS LAYER (usePapers)
+   • Sets state: `isLoading = true`.
+   • Calls the metadata service pipeline.
+          │
+          ▼
+3. SERVICE LAYER (pdfParser + crossrefClient + paperRepository)
+   • pdfParser reads Page 1 via PDF.js worker → extracts DOI.
+   • crossrefClient hits api.crossref.org → gets year (2024), authors, title.
+   • paperRepository creates complete Paper object and saves to IndexedDB.
+          │
+          ▼
+4. TYPES LAYER VALIDATION
+   • TypeScript verifies the object satisfies `interface Paper`:
+     { id: '...', title: '...', year: 2024, authors: [...] }
+          │
+          ▼
+5. REACT STATE UPDATE & RE-RENDER
+   • usePapers updates `papers` state array → sets `isLoading = false`.
+   • Two views update automatically:
+     a) <PaperCard /> displays the title, author list, and year badge.
+     b) <KnowledgeGraph /> maps `year: 2024` to X-coordinate (2024 - 2022) * 250 
+        and paints the paper circle on the HTML5 Canvas.
+
+
+src/
+├── components/
+│   ├── layout/
+│   │   ├── AppHeader.tsx               # Top header: Logo, Breadcrumbs, [Export Citations], [+ Upload PDF]
+│   │   ├── LibraryLayout.tsx           # 3-column layout shell (Left Sidebar, Main Table, Right Summary Panel)
+│   │   └── GlobalDragOverlay.tsx       # Invisible window drag listener for dropping PDFs
+│   │
+│   ├── collection/
+│   │   ├── CollectionSidebar.tsx       # Left panel container with section header hover actions
+│   │   ├── CollectionTree.tsx          # Recursive nested folder tree with hover-state triggers
+│   │   ├── CollectionItem.tsx          # Individual folder item with hover-visible (+) icon & options menu
+│   │   └── CreateFolderModal.tsx       # Dialog / inline prompt for creating top-level or sub-folders
+│   │
+│   ├── summary/
+│   │   └── CollectionSummaryPanel.tsx  # Right panel displaying metrics, key authors, & folder overview
+│   │
+│   ├── paper/
+│   │   ├── PaperToolbar.tsx            # Table toolbar (In-table search input, Sort dropdown, Count)
+│   │   ├── PaperTable.tsx              # Metadata table (Clicking row directly opens PdfReaderWorkspace)
+│   │   ├── PaperTableRow.tsx           # Individual paper row (Metadata, Badges, Direct DOI, Actions)
+│   │   └── CitationExportModal.tsx     # Dialog for BibTeX, RIS, and APA citation generation
+│   │
+│   └── reader/
+│       ├── PdfReaderWorkspace.tsx      # Fullscreen PDF reader overlay
+│       ├── PdfToolbar.tsx              # Zoom, Page Nav, Highlight Color Picker, Search inside PDF
+│       └── HighlightSidebar.tsx        # Highlight drawer with jump-to-page navigation
+│
+└── views/
+    └── DashboardView.tsx               # Master view connecting useLibrary() to the 3-column UI
+
+
+    Deep Olive (Primary Dark)#1B2820Header background, primary branding, dark accentsOlive Green (Action / Active)#2D4233Primary buttons, active state indicatorsOlive Hover#3A5442Button hover states, interactive highlightOlive Tint / Light Badge#EBF0ECActive folder badges, subtle highlight fillsWarm Sepia (Page Base)#F7F5F0Main application backgroundSepia Surface (Card Base)#FCFBF9Sidebar, table header, and card backgroundsSepia Border#E4DFD3Structural borders, subtle dividersText Primary (Dark Olive)#1A241CBody text, table primary textText Secondary (Muted)#68736ASubtitles, metadata, author lists

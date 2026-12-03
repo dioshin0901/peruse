@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* The create-next-app defaults are gone: they painted a grey gradient behind
+   everything and, in the browser's dark mode, turned all text white.
+
+   CHANGED: this file no longer uses @apply with Peruse's own colours
+   (e.g. "@apply text-neutral-900"). @apply only works if Tailwind has loaded
+   tailwind.config.js, and when it hasn't, the WHOLE app fails to compile.
+   Plain CSS values never fail, so the page always builds. The hex codes are
+   the same ones as in tailwind.config.js. */
+
+@layer base {
+  html {
+    color-scheme: light; /* native scrollbars and form controls stay light */
+  }
+
+  body {
+    background-color: #ffffff;
+    color: #0f172a; /* neutral-900 */
+    font-family: var(--font-sans), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Text you drag-select anywhere: a soft green instead of the browser's blue. */
+  ::selection {
+    background-color: #bad9ca; /* accent-200 */
+    color: #123d2c; /* accent-900 */
+  }
+}
+
+/* Thin, quiet scrollbars. (Firefox reads scrollbar-*; Chrome/Safari read ::-webkit-*.) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent; /* neutral-300 */
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
